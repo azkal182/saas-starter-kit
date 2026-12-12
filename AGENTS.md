@@ -26,6 +26,9 @@ For every user-visible feature, implement the smallest usable end-to-end slice: 
 ## Definition of complete
 Feature journey demonstrably works against real local API and DB, generated client matches reviewed OpenAPI, relevant security and failure tests pass, migrations tested, and docs/observability updated. Compilation alone is insufficient.
 
+## Progress tracking
+When implementation or verification status changes, reconcile the affected slices with current evidence and update `docs/engineering/PROGRESS.md` in the same change. Record actual results, unrun or stale checks, blockers and next steps; never infer completion from file presence or compilation. Preserve unrelated entries and do not mark a slice complete without its applicable gates. A read-only progress inquiry does not itself require modifying the file.
+
 ## Escalation
 If contract conflicts with approved business rule or requires a new irreversible product choice, stop affected work, describe options and recommended ADR. Continue independent slices when safe.
 
