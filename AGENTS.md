@@ -1,0 +1,33 @@
+# AGENTS.md — Binding instructions for AI coding agents
+
+## Primary rule: build vertical slices, never backend-first waterfall
+For every user-visible feature, implement the smallest usable end-to-end slice: schema/RLS/migration → OpenAPI review → backend endpoint/application service → generated TS client → React UI → integrated tests → Playwright journey. **Backend and frontend work in parallel in the same slice.** Start UI layout, forms, loading/error/empty states and API data needs as soon as the contract is drafted; do not wait for all backend modules to finish. If frontend reveals a data-contract mismatch, revise the reviewed OpenAPI and backend within the same slice. Do not mark a slice complete if the frontend only uses hardcoded mock data.
+
+## Workflow
+1. Read README and all relevant product/architecture/module contracts.
+2. Identify user journey, actor, tenant context, permissions, entitlement, API shape, data ownership and failure states.
+3. Write acceptance criteria and proposed OpenAPI diff; review contract before coding.
+4. Implement migration/RLS and service; simultaneously implement React route, form/table, typed generated client, and states.
+5. Add tests: positive, forbidden, cross-tenant, concurrency/idempotency where applicable, UI and E2E.
+6. Run quality gates; report actual evidence, unresolved technical spikes and changes.
+
+## Non-negotiable
+- No all-backend-first phases; no frontend-only mock presented as production complete.
+- No bypassing RLS, authz, entitlements, CSRF, or tenant host verification.
+- No direct cross-module table mutation; use module public interfaces/events.
+- No storing access/refresh tokens in browser localStorage; BFF owns server-side tokens.
+- No mandatory MFA or Passkeys: opt-in for all, including admins.
+- No automatic email-only external identity linking.
+- No uncontrolled destructive migration or data purge when disabling optional modules.
+- No fabricated verification results, benchmark numbers, legal retention requirements, vendor support or user decisions.
+- Treat external provider compatibility as unverified until an executable technical spike passes.
+- Prefer incremental, reviewable PRs with backend + frontend + tests per feature.
+
+## Definition of complete
+Feature journey demonstrably works against real local API and DB, generated client matches reviewed OpenAPI, relevant security and failure tests pass, migrations tested, and docs/observability updated. Compilation alone is insufficient.
+
+## Escalation
+If contract conflicts with approved business rule or requires a new irreversible product choice, stop affected work, describe options and recommended ADR. Continue independent slices when safe.
+
+## Revision 1.1 mandatory inputs
+Read independent module specification, operation catalog, data dictionary, page inventory and matching acceptance IDs before each slice. Follow delegated defaults in docs/decisions/REVISION_DECISIONS.md; do not reopen settled decisions. Implement frontend as soon as a user-facing operation can be designed; no backend-first waterfall. Core lifecycle executor is mandatory, optional Background Jobs separate. Do not claim executable OpenAPI or migrations already exist; author and review them in the slice.
