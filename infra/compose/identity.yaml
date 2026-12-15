@@ -1,0 +1,39 @@
+# Explicitly started local identity experiment. Never use this demo in deployment.
+services:
+  identity-db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: saas_idp_admin
+      POSTGRES_DB: rauthy
+      POSTGRES_PASSWORD: ${SAAS_DEV_IDP_ADMIN_DB_PASSWORD:?Set SAAS_DEV_IDP_ADMIN_DB_PASSWORD}
+      SAAS_DEV_IDP_DB_PASSWORD: ${SAAS_DEV_IDP_DB_PASSWORD:?Set SAAS_DEV_IDP_DB_PASSWORD}
+    volumes:
+      - identity_postgres_data:/var/lib/postgresql/data
+      - ./init-identity-role.sh:/docker-entrypoint-initdb.d/10-identity-role.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U saas_idp_admin -d rauthy"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+  identity:
+    image: ghcr.io/sebadob/rauthy:0.37.2@sha256:d733b7580f53c1601c286b5504853b2774e70245f5f9427d9bcda32496b753ee
+    depends_on:
+      identity-db:
+        condition: service_healthy
+    environment:
+      LOCAL_TEST: 'true'
+      HIQLITE: 'false'
+      PG_HOST: identity-db
+      PG_USER: rauthy
+      PG_DB_NAME: rauthy
+      PG_PASSWORD: ${SAAS_DEV_IDP_DB_PASSWORD:?Set SAAS_DEV_IDP_DB_PASSWORD}
+      PG_TLS: disable
+      ENC_KEYS: dev/${SAAS_DEV_IDP_ENCRYPTION_KEY:?Set SAAS_DEV_IDP_ENCRYPTION_KEY}
+      ENC_KEY_ACTIVE: dev
+      BOOTSTRAP_ADMIN_PASSWORD_PLAIN: ${SAAS_DEV_IDP_ADMIN_PASSWORD:?Set SAAS_DEV_IDP_ADMIN_PASSWORD}
+    ports:
+      - '127.0.0.1:8443:8443'
+    restart: unless-stopped
+volumes:
+  identity_postgres_data:

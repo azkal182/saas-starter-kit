@@ -1,0 +1,4 @@
+-r requirements-contract.txt
+cffi==2.0.0
+cryptography==46.0.5
+pycparser==2.23

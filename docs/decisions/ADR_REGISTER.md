@@ -17,5 +17,6 @@
 | ADR-013 | PITR objectives RPO 15m/RTO 4h | Approved targets, drill pending |
 | ADR-014 | Tenant deletion 30d, controlled account deletion | Approved |
 | ADR-015 | Invoice immutable, cursor pagination, versioned events | Approved baseline |
+| ADR-016 | Midtrans sandbox refund verification gate | Proposed, provider verification blocked |
 
 ADRs here are a decision index, not evidence of completed implementation. New ADRs only for genuine deviations, not every local coding choice.

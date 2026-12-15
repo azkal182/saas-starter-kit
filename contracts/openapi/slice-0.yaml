@@ -1,0 +1,130 @@
+openapi: 3.1.0
+info:
+  title: SaaS Starter Kit operational API
+  version: 0.2.0
+  description: Internal process and database probes; these do not report whole-service readiness.
+paths:
+  /api/v1/auth/callback:
+    get:
+      operationId: receiveOidcCallback
+      summary: Receive an OIDC callback (Slice 0 scaffold)
+      description: >-
+        This development-only scaffold never establishes a session or exchanges
+        a code. It rejects malformed callbacks and otherwise reports that the
+        authentication flow is unavailable. Slice 1 must implement and review
+        state, nonce, PKCE, issuer, audience and session validation. The raw
+        query string is limited to 8192 bytes.
+      security: []
+      parameters:
+        - in: query
+          name: state
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 2048 }
+        - in: query
+          name: code
+          required: false
+          description: Exactly one of code or error must be present.
+          schema: { type: string, minLength: 1, maxLength: 2048 }
+        - in: query
+          name: error
+          required: false
+          description: Exactly one of code or error must be present.
+          schema: { type: string, minLength: 1, maxLength: 2048 }
+      responses:
+        '400':
+          description: Callback parameters are missing, duplicated or malformed.
+          headers:
+            Cache-Control: { schema: { type: string, const: no-store } }
+            Referrer-Policy: { schema: { type: string, const: no-referrer } }
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/CallbackProblem' }
+        '503':
+          description: Validly shaped callback, but application authentication is not implemented.
+          headers:
+            Cache-Control: { schema: { type: string, const: no-store } }
+            Referrer-Policy: { schema: { type: string, const: no-referrer } }
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/CallbackProblem' }
+  /health/database:
+    get:
+      operationId: getDatabaseHealth
+      summary: Check connectivity to the configured application database
+      description: Internal probe only. Does not assert authentication, migrations, tenant isolation, or whole-service readiness.
+      security: []
+      responses:
+        '200':
+          description: The database answered a query.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DatabaseHealth'
+        '503':
+          description: The database is not configured or did not answer the query.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/DatabaseProblem'
+  /health/live:
+    get:
+      operationId: getLiveness
+      summary: Check whether the API process can respond
+      security: []
+      responses:
+        '200':
+          description: The API process is alive; dependencies are not checked.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    const: alive
+components:
+  schemas:
+    CallbackProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, detail, instance, correlation_id]
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer, enum: [400, 503] }
+        detail: { type: string }
+        instance: { type: string, const: /api/v1/auth/callback }
+        correlation_id: { type: string, format: uuid }
+    DatabaseHealth:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status:
+          type: string
+          const: available
+    DatabaseProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, detail, instance, correlation_id]
+      properties:
+        type:
+          type: string
+          const: about:blank
+        title:
+          type: string
+          const: Database unavailable
+        status:
+          type: integer
+          const: 503
+        detail:
+          type: string
+          const: The configured application database did not respond.
+        instance:
+          type: string
+          const: /health/database
+        correlation_id:
+          type: string
+          format: uuid

@@ -2,6 +2,10 @@
 
 **Status:** Design Freeze v1.1 — expanded implementation baseline. **Implementation:** not yet verified. **Development model:** mandatory hybrid vertical slices (backend + frontend + DB + contract + tests in parallel). This repository is a specification package, not an implemented application.
 
+Slice 0 scaffolding includes a local development stack, frontend portal shells and operational probes. It is not a complete application or an accepted slice; see [implementation progress](docs/engineering/PROGRESS.md) for current evidence and remaining work.
+
+The operational OpenAPI contract and generated TypeScript client are available in [contracts/openapi/slice-0.yaml](contracts/openapi/slice-0.yaml) and [packages/api-client](packages/api-client/README.md). They do not yet include functional account, tenant or login operations.
+
 ## Reading order
 1. `AGENTS.md` (non-negotiable agent behavior)
 2. `docs/product/PRODUCT_SPEC.md` and `BUSINESS_RULES.md`

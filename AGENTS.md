@@ -22,6 +22,7 @@ For every user-visible feature, implement the smallest usable end-to-end slice: 
 - No fabricated verification results, benchmark numbers, legal retention requirements, vendor support or user decisions.
 - Treat external provider compatibility as unverified until an executable technical spike passes.
 - Prefer incremental, reviewable PRs with backend + frontend + tests per feature.
+- **Technical/domain naming only (never slice-based naming):** All technical artifacts — file names, folder names, module/crate/package names, OpenAPI contract files, database migrations, test files, functions, types, and variables — MUST be named after their technical responsibility or domain concept (e.g., `auth_callback.rs`, `core.yaml`, `auth-login.spec.ts`, `createSession`, `tenantId`), NEVER after a slice number or delivery phase (never `slice1.rs`, `slice-1.yaml`, `slice1-login.spec.ts`, `handleSlice1Auth`, `slice0Status`). Keep slice numbers strictly in planning/progress documentation (`IMPLEMENTATION_ROADMAP.md`, `PROGRESS.md`) and temporary fixture notices (`targetSlice`). Existing Slice 0 filenames remain until refactored, and all new or renamed artifacts from Slice 1 onward must follow this rule strictly.
 
 ## Definition of complete
 Feature journey demonstrably works against real local API and DB, generated client matches reviewed OpenAPI, relevant security and failure tests pass, migrations tested, and docs/observability updated. Compilation alone is insufficient.

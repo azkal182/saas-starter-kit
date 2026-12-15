@@ -1,0 +1,8 @@
+/target/
+.env
+__pycache__/
+node_modules/
+dist/
+dist-ssr/
+playwright-report/
+test-results/

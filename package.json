@@ -1,0 +1,26 @@
+{
+  "name": "saas-starter-kit",
+  "private": true,
+  "packageManager": "pnpm@10.34.10",
+  "engines": { "node": ">=26.14.0 <27" },
+  "scripts": {
+    "api:generate": "pnpm --filter @saas/api-client generate",
+    "api:check": "pnpm --filter @saas/api-client check-generated",
+    "api:build": "pnpm --filter @saas/api-client build",
+    "api:test": "pnpm --filter @saas/api-client test",
+    "ui:typecheck": "pnpm --filter @saas/ui typecheck",
+    "format": "prettier --write \"apps/web/**/*.{ts,tsx,css,json,html}\" \"packages/ui/**/*.{ts,tsx,css,json}\"",
+    "format:check": "prettier --check \"apps/web/**/*.{ts,tsx,css,json,html}\" \"packages/ui/**/*.{ts,tsx,css,json}\"",
+    "web:dev": "pnpm api:build && pnpm --filter @saas/web dev",
+    "web:build": "pnpm api:check && pnpm api:build && pnpm --filter @saas/web build",
+    "web:typecheck": "pnpm api:build && pnpm ui:typecheck && pnpm --filter @saas/web typecheck",
+    "web:lint": "pnpm --filter @saas/web lint",
+    "web:test": "pnpm api:check && pnpm api:build && pnpm --filter @saas/web test",
+    "web:e2e": "pnpm --filter @saas/web test:e2e",
+    "web:check": "pnpm api:check && pnpm api:test && pnpm format:check && pnpm web:typecheck && pnpm web:lint && pnpm web:test && pnpm web:build"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.2",
+    "prettier-plugin-tailwindcss": "^0.8.1"
+  }
+}

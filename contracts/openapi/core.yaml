@@ -1,0 +1,333 @@
+openapi: 3.1.0
+info:
+  title: SaaS Starter Kit Core & Operational API
+  version: 0.3.0
+  description: >-
+    Core identity, BFF session, account management, and internal operational
+    health endpoints. Paths follow OPERATION_CATALOG.md and API_CONTRACT.md.
+paths:
+  /health/live:
+    get:
+      operationId: getLiveness
+      summary: Check whether the API process can respond
+      security: []
+      responses:
+        '200':
+          description: The API process is alive; dependencies are not checked.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    const: alive
+
+  /health/database:
+    get:
+      operationId: getDatabaseHealth
+      summary: Check connectivity to the configured application database
+      description: Internal probe only. Does not assert authentication, migrations, tenant isolation, or whole-service readiness.
+      security: []
+      responses:
+        '200':
+          description: The database answered a query.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DatabaseHealth'
+        '503':
+          description: The database is not configured or did not answer the query.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/DatabaseProblem'
+
+  /api/v1/auth/login:
+    get:
+      operationId: beginOidcLogin
+      summary: Initiate OIDC Authorization Code + PKCE login via Rauthy
+      security: []
+      parameters:
+        - in: query
+          name: return_to
+          required: false
+          description: Optional safe relative path to redirect to after login.
+          schema: { type: string, maxLength: 512 }
+      responses:
+        '302':
+          description: Redirect to Rauthy authorization endpoint with PKCE challenge and encrypted flow cookie.
+          headers:
+            Cache-Control: { schema: { type: string, const: no-store } }
+            Location: { schema: { type: string } }
+        '400':
+          description: Invalid return_to parameter.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetails' }
+        '503':
+          description: OIDC provider is not configured or discovery failed.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetails' }
+
+  /api/v1/auth/callback:
+    get:
+      operationId: receiveOidcCallback
+      summary: Validate OIDC callback, exchange code with PKCE, and establish BFF session
+      security: []
+      parameters:
+        - in: query
+          name: state
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 2048 }
+        - in: query
+          name: code
+          required: false
+          description: Exactly one of code or error must be present.
+          schema: { type: string, minLength: 1, maxLength: 2048 }
+        - in: query
+          name: error
+          required: false
+          description: Exactly one of code or error must be present.
+          schema: { type: string, minLength: 1, maxLength: 2048 }
+      responses:
+        '302':
+          description: Authenticated session established; redirects to return_to or /account/profile.
+          headers:
+            Cache-Control: { schema: { type: string, const: no-store } }
+            Referrer-Policy: { schema: { type: string, const: no-referrer } }
+            Location: { schema: { type: string } }
+        '400':
+          description: Callback parameters or flow state are missing, mismatched, or malformed.
+          headers:
+            Cache-Control: { schema: { type: string, const: no-store } }
+            Referrer-Policy: { schema: { type: string, const: no-referrer } }
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetails' }
+        '403':
+          description: Account signup is disabled, email is unverified, or account is not active.
+          headers:
+            Cache-Control: { schema: { type: string, const: no-store } }
+            Referrer-Policy: { schema: { type: string, const: no-referrer } }
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetails' }
+        '503':
+          description: Identity provider or database is unavailable.
+          headers:
+            Cache-Control: { schema: { type: string, const: no-store } }
+            Referrer-Policy: { schema: { type: string, const: no-referrer } }
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetails' }
+
+  /api/v1/auth/logout:
+    post:
+      operationId: logoutSession
+      summary: Revoke the current BFF session and clear session cookies
+      parameters:
+        - $ref: '#/components/parameters/CsrfTokenHeader'
+      responses:
+        '204':
+          description: Current session revoked and cookies cleared.
+        '401':
+          description: Missing, expired, or revoked session.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetails' }
+        '403':
+          description: Missing or invalid CSRF token.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetails' }
+
+  /api/v1/account/profile:
+    get:
+      operationId: getAccountProfile
+      summary: Get the authenticated user's profile (CORE-01)
+      responses:
+        '200':
+          description: Authenticated user's own profile.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AccountProfile' }
+        '401':
+          description: Unauthenticated or session expired/revoked.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetails' }
+    patch:
+      operationId: updateAccountProfile
+      summary: Update the authenticated user's display name (CORE-02)
+      parameters:
+        - $ref: '#/components/parameters/CsrfTokenHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateAccountProfileRequest' }
+      responses:
+        '200':
+          description: Updated user profile.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AccountProfile' }
+        '401':
+          description: Unauthenticated or session expired/revoked.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetails' }
+        '403':
+          description: Missing or invalid CSRF token.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetails' }
+        '422':
+          description: Validation error (for example empty or oversized display_name).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetails' }
+
+  /api/v1/account/sessions:
+    get:
+      operationId: listAccountSessions
+      summary: List the authenticated user's sessions without exposing token material (CORE-03)
+      responses:
+        '200':
+          description: User's sessions ordered newest first.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AccountSessionList' }
+        '401':
+          description: Unauthenticated or session expired/revoked.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetails' }
+
+  /api/v1/account/sessions/{id}/revoke:
+    post:
+      operationId: revokeAccountSession
+      summary: Revoke one of the authenticated user's own sessions immediately (CORE-04)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+        - $ref: '#/components/parameters/CsrfTokenHeader'
+      responses:
+        '200':
+          description: Session revoked immediately.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AccountSession' }
+        '401':
+          description: Unauthenticated or session expired/revoked.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetails' }
+        '403':
+          description: Missing or invalid CSRF token.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetails' }
+        '404':
+          description: Session not found for the authenticated user.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetails' }
+
+components:
+  parameters:
+    CsrfTokenHeader:
+      in: header
+      name: X-CSRF-Token
+      required: true
+      description: Double-submit CSRF token matching the saas_csrf cookie.
+      schema: { type: string, minLength: 16, maxLength: 256 }
+
+  schemas:
+    AccountProfile:
+      type: object
+      additionalProperties: false
+      required: [id, display_name, email, status, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        display_name: { type: string, minLength: 1, maxLength: 255 }
+        email: { type: string, format: email }
+        status: { type: string, enum: [active] }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    UpdateAccountProfileRequest:
+      type: object
+      additionalProperties: false
+      required: [display_name]
+      properties:
+        display_name: { type: string, minLength: 1, maxLength: 255 }
+
+    AccountSession:
+      type: object
+      additionalProperties: false
+      required: [id, created_at, last_seen_at, expires_at, is_current]
+      properties:
+        id: { type: string, format: uuid }
+        created_at: { type: string, format: date-time }
+        last_seen_at: { type: string, format: date-time }
+        expires_at: { type: string, format: date-time }
+        revoked_at: { type: [string, 'null'], format: date-time }
+        is_current: { type: boolean }
+
+    AccountSessionList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/AccountSession' }
+
+    DatabaseHealth:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status:
+          type: string
+          const: available
+
+    DatabaseProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, detail, instance, correlation_id]
+      properties:
+        type: { type: string, const: about:blank }
+        title: { type: string, const: Database unavailable }
+        status: { type: integer, const: 503 }
+        detail: { type: string, const: The configured application database did not respond. }
+        instance: { type: string, const: /health/database }
+        correlation_id: { type: string, format: uuid }
+
+    ProblemDetails:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, detail, instance, correlation_id]
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }
+        correlation_id: { type: string, format: uuid }
+        errors:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [field, message]
+            properties:
+              field: { type: string }
+              message: { type: string }

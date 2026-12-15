@@ -1,0 +1,25 @@
+# Local development only. The database is not exposed beyond this host.
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      APP_ENV: ${APP_ENV:?Set APP_ENV to development}
+      POSTGRES_USER: saas_dev_admin
+      POSTGRES_DB: saas_dev
+      POSTGRES_PASSWORD: ${SAAS_DEV_POSTGRES_PASSWORD:?Set SAAS_DEV_POSTGRES_PASSWORD in your local environment}
+      SAAS_DEV_MIGRATION_PASSWORD: ${SAAS_DEV_MIGRATION_PASSWORD:?Set SAAS_DEV_MIGRATION_PASSWORD in your local environment}
+      SAAS_DEV_RUNTIME_PASSWORD: ${SAAS_DEV_RUNTIME_PASSWORD:?Set SAAS_DEV_RUNTIME_PASSWORD in your local environment}
+    ports:
+      - "127.0.0.1:${SAAS_DEV_POSTGRES_PORT:-55432}:5432"
+    volumes:
+      - saas_postgres_data:/var/lib/postgresql/data
+      - ./init-roles.sh:/docker-entrypoint-initdb.d/10-roles.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U saas_dev_admin -d saas_dev"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
+volumes:
+  saas_postgres_data:

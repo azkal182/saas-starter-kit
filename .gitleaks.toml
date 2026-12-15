@@ -1,0 +1,19 @@
+[extend]
+useDefault = true
+
+[[rules]]
+id = "generic-api-key"
+
+  [[rules.allowlists]]
+  description = "Documentation prose about idempotency keys is not a secret."
+  condition = "AND"
+  regexTarget = "secret"
+  paths = ['''docs/contracts/API_CONTRACT\.md$''']
+  regexes = ['''^concurrency/optimistic$''']
+
+  [[rules.allowlists]]
+  description = "Feature catalog row describes API keys, not a credential."
+  condition = "AND"
+  regexTarget = "secret"
+  paths = ['''docs/product/FEATURE_CATALOG\.md$''']
+  regexes = ['''^expiry/rotation/revoke$''']
