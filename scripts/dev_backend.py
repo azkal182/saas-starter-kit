@@ -121,6 +121,7 @@ def main():
         bootstrap_dir = tmp / "bootstrap"
         bootstrap_dir.mkdir(mode=0o755)
         tmp.chmod(0o755)
+        bootstrap_dir.chmod(0o755)
 
         redirect_uris = [
             f"http://127.0.0.1:{web_port}/api/v1/auth/callback",
@@ -165,6 +166,8 @@ def main():
             ),
             encoding="utf-8",
         )
+        (bootstrap_dir / "clients.json").chmod(0o644)
+        (bootstrap_dir / "users.json").chmod(0o644)
         override_file = tmp / "identity-override.yaml"
         override_file.write_text(
             "\n".join(

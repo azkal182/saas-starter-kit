@@ -111,7 +111,7 @@ async fn disabled_modules_do_not_migrate_or_lose_existing_data() {
         .bind(tenant).execute(&mut connection).await.unwrap();
     // Removing the storage component from a later migration run must not purge data.
     // This tests the migration mechanism, not an allowed Core-less product.
-    module_migrations::run(&mut connection, &[&FOUNDATION, &AUTH_SCAFFOLD])
+    module_migrations::run(&mut connection, &[&FOUNDATION])
         .await
         .unwrap();
     module_migrations::run(
